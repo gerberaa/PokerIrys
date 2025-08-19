@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Poker Irys 2.0 - Next-Gen 3D Poker</title>
+  <meta name="description" content="Immersive 3D poker experience with tournaments, achievements, and advanced physics">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@300;400;600;800;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <script src="/socket.io/socket.io.js" defer></script>
+  <script type="module" src="/main.js" defer></script>
+</head>
+<body>
+  <!-- Enhanced Intro Overlay -->
+  <div id="intro-overlay" class="intro">
+    <div class="intro-content">
+      <div class="intro-title">Poker Irys</div>
+      <div class="intro-subtitle">Next-Generation 3D Poker Experience</div>
+      <div class="intro-features">
+        <span class="feature-badge">🎯 Tournament Mode</span>
+        <span class="feature-badge">🏆 Achievements</span>
+        <span class="feature-badge">🎮 Real Physics</span>
+        <span class="feature-badge">💎 AI Opponents</span>
+        <span class="feature-badge">🌐 Local Network</span>
+      </div>
+      <div class="intro-actions">
+        <button id="btn-start" class="btn primary glow">Почати грати</button>
+        <button id="btn-tournament" class="btn outline">🏆 Турніри</button>
+        <button id="btn-join-team" class="btn ghost">Приєднатись до команди</button>
+        <button id="btn-create-room" class="btn outline">Створити кімнату</button>
+      </div>
+      <div class="network-tip">
+        💡 <strong>Порада:</strong> Грайте з друзями в локальній мережі! Перевірте налаштування для деталей.
+      </div>
+    </div>
+    <div class="moving-cubes" aria-hidden="true"></div>
+    <div class="particles" aria-hidden="true"></div>
+  </div>
+
+  <!-- Enhanced Header -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">♠</span>
+      <span>Poker Irys</span>
+      <span class="version">v2.0</span>
+    </div>
+    <div id="room-badge" class="badge" title="Код кімнати"></div>
+    <div class="leaderboard" id="leaderboard"></div>
+    <div class="player-stats" id="player-stats">
+      <span id="player-chips">💰 1000</span>
+      <span id="player-level">⭐ 1</span>
+    </div>
+    <div class="statusbar" id="statusbar">Статус: Очікування</div>
+    <div class="controls-cluster">
+      <button id="invite-btn" class="btn icon" title="Запросити друзів">📤</button>
+      <button id="settings-btn" class="btn icon" title="Налаштування">⚙️</button>
+      <button id="achievements-btn" class="btn icon" title="Досягнення">🏆</button>
+      <div class="theme-toggle">
+        <label class="switch">
+          <input type="checkbox" id="theme-toggle-input">
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="panel left">
+      <!-- Enhanced Registration -->
+      <form id="register-form" class="card enhanced">
+        <h3>🎮 Реєстрація гравця</h3>
+        <label>Нік*</label>
+        <input id="nickname" class="input glow-focus" placeholder="Ваш унікальний нік" maxlength="20" required />
+        
+        <details class="collapsible">
+          <summary>🔒 Додаткові опції</summary>
+          <div class="form-group">
+            <label>Email (для турнірів)</label>
+            <input id="email" class="input" placeholder="player@example.com" type="email" />
+            <label>Пароль (збережити прогрес)</label>
+            <input id="password" class="input" placeholder="Надійний пароль" type="password" />
+            <label>Аватар URL</label>
+            <input id="avatar-url" class="input" placeholder="https://..." />
+          </div>
+        </details>
+        <button class="btn primary btn-block glow" type="submit">🚀 Розпочати гру</button>
+      </form>
+
+      <!-- Enhanced Room Controls -->
+      <div class="card enhanced" id="room-controls">
+        <h3>🏠 Управління кімнатами</h3>
+        
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="join">Приєднатися</button>
+          <button class="tab-btn" data-tab="create">Створити</button>
+          <button class="tab-btn" data-tab="tournaments">Турніри</button>
+        </div>
+
+        <div id="tab-join" class="tab-content active">
+          <label>Код кімнати</label>
+          <div class="row row-eq">
+            <input id="room-code" class="input glow-focus" placeholder="ABCD12" maxlength="8" />
+            <button id="join-room" class="btn primary">🚪 Вхід</button>
+          </div>
+          <div class="row row-eq">
+            <button id="spectate-room" class="btn outline">👀 Спостерігати</button>
+            <button id="quick-join" class="btn ghost">⚡ Швидкий пошук</button>
+          </div>
+        </div>
+
+        <div id="tab-create" class="tab-content">
+          <label>Налаштування кімнати</label>
+          <input id="room-name" class="input" placeholder="Назва кімнати" />
+          <div class="row row-eq">
+            <select id="game-type" class="input">
+              <option value="texas-holdem">Texas Hold'em</option>
+              <option value="omaha">Omaha</option>
+              <option value="seven-card">Seven Card Stud</option>
+            </select>
+            <select id="max-players" class="input">
+              <option value="6">6 гравців</option>
+              <option value="8">8 гравців</option>
+              <option value="10">10 гравців</option>
+            </select>
+          </div>
+          <div class="row row-eq">
+            <input id="buy-in" class="input" type="number" placeholder="Buy-in" value="1000" />
+            <input id="small-blind" class="input" type="number" placeholder="Малий бліnd" value="5" />
+            <input id="big-blind" class="input" type="number" placeholder="Великий бліnd" value="10" />
+          </div>
+          <button id="create-room" class="btn primary btn-block">➕ Створити кімнату</button>
+        </div>
+
+        <div id="tab-tournaments" class="tab-content">
+          <div id="tournaments-list"></div>
+          <button id="create-tournament" class="btn outline btn-block">🏆 Створити турнір</button>
+        </div>
+      </div>
+
+      <!-- Enhanced Chat -->
+      <div class="card enhanced" id="chat">
+        <h3>💬 Чат <span id="chat-users">0 онлайн</span></h3>
+        <div id="chat-log" class="chat-log enhanced"></div>
+        <div class="chat-controls">
+          <div class="row row-eq">
+            <input id="chat-input" class="input" placeholder="Напишіть повідомлення..." maxlength="300" />
+            <button id="emoji-btn" class="btn icon">😊</button>
+            <button id="chat-send" class="btn primary">Надіслати</button>
+          </div>
+          <div class="emoji-panel" id="emoji-panel" style="display: none;">
+            <button class="emoji-btn" data-emoji="😀">😀</button>
+            <button class="emoji-btn" data-emoji="😎">😎</button>
+            <button class="emoji-btn" data-emoji="😂">😂</button>
+            <button class="emoji-btn" data-emoji="🤔">🤔</button>
+            <button class="emoji-btn" data-emoji="😮">😮</button>
+            <button class="emoji-btn" data-emoji="🔥">🔥</button>
+            <button class="emoji-btn" data-emoji="💎">💎</button>
+            <button class="emoji-btn" data-emoji="🎯">🎯</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Enhanced Player Hand Display -->
+      <div class="card" id="player-hand">
+        <h3>🃏 Ваші карти</h3>
+        <div id="hand-cards" class="hand-display"></div>
+        
+        <!-- Hand Strength Analyzer -->
+        <div class="hand-strength" id="hand-strength-container" style="display: none;">
+          <div class="strength-bar">
+            <div class="strength-fill" id="strength-fill"></div>
+          </div>
+          <div class="strength-label" id="strength-label">Аналіз руки...</div>
+        </div>
+        
+        <div id="hand-strength" class="hand-info"></div>
+        
+        <!-- Hand Analysis -->
+        <div id="hand-analysis" class="hand-analysis" style="display: none;">
+          <div class="analysis-item">
+            <strong>Тип руки:</strong> <span id="hand-type">-</span>
+          </div>
+          <div class="analysis-item">
+            <strong>Сила:</strong> <span id="hand-power">-</span>
+          </div>
+          <div class="analysis-item">
+            <strong>Порада:</strong> <span id="hand-advice">-</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Enhanced 3D Scene -->
+    <section class="canvas-wrap">
+      <canvas id="scene"></canvas>
+      
+      <!-- Enhanced Overlay Layer -->
+      <div class="overlay-layer" id="overlay-layer" aria-hidden="true">
+        <div class="floating-elements" id="floating-elements"></div>
+        <div class="particle-effects" id="particle-effects"></div>
+      </div>
+      
+      <!-- Enhanced Game UI -->
+      <div id="game-ui" class="game-ui">
+        <!-- Community Cards Display -->
+        <div id="community-cards" class="community-cards">
+          <div class="cards-container">
+            <div class="card-slot">?</div>
+            <div class="card-slot">?</div>
+            <div class="card-slot">?</div>
+            <div class="card-slot">?</div>
+            <div class="card-slot">?</div>
+          </div>
+          <div class="pot-display">
+            <span class="pot-label">Банк</span>
+            <span id="pot-amount" class="pot-amount">0</span>
+          </div>
+        </div>
+
+        <!-- Enhanced Action Controls -->
+        <div class="controls enhanced">
+          <div class="action-group">
+            <button class="btn ghost action-btn" data-action="fold" title="Скинути карти">
+              <span class="action-icon">🗂️</span>
+              <span class="action-text">Фолд</span>
+            </button>
+            <button class="btn outline action-btn" data-action="check" title="Пропустити">
+              <span class="action-icon">✓</span>
+              <span class="action-text">Чек</span>
+            </button>
+            <button class="btn primary action-btn" data-action="call" title="Прирівняти ставку">
+              <span class="action-icon">📞</span>
+              <span class="action-text">Колл</span>
+            </button>
+            <button class="btn accent action-btn" data-action="raise" title="Підвищити ставку">
+              <span class="action-icon">📈</span>
+              <span class="action-text">Рейз</span>
+            </button>
+            <button class="btn danger action-btn" data-action="all-in" title="Все включено">
+              <span class="action-icon">💎</span>
+              <span class="action-text">All-In</span>
+            </button>
+          </div>
+          
+          <div class="bet-controls" id="bet-controls">
+            <input type="range" id="bet-slider" class="bet-slider" min="0" max="1000" value="50" />
+            <div class="bet-amount">
+              <span>Ставка: </span>
+              <span id="bet-display">50</span>
+            </div>
+            <div class="quick-bets">
+              <button class="quick-bet" data-amount="0.5">1/2 банку</button>
+              <button class="quick-bet" data-amount="1">Банк</button>
+              <button class="quick-bet" data-amount="2">2x банк</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Player Name Tags -->
+        <div id="name-tags" aria-hidden="true"></div>
+        
+        <!-- Game Phase Indicator -->
+        <div id="game-phase" class="game-phase">
+          <span class="phase-text">Очікування гравців...</span>
+          <div class="phase-timer" id="phase-timer"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Enhanced Right Panel -->
+    <aside class="panel right">
+      <!-- Game Statistics -->
+      <div class="card enhanced">
+        <h3>📊 Статистика гри</h3>
+        <div class="stats-grid">
+          <div class="stat-item">
+            <span class="stat-label">Поточна фаза</span>
+            <span id="current-phase" class="stat-value">Очікування</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Ігроків активних</span>
+            <span id="active-players" class="stat-value">0/10</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Поточний банк</span>
+            <span id="current-pot" class="stat-value">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Enhanced Players Panel -->
+      <div class="card enhanced" id="players-panel">
+        <h3>👥 Гравці (<span id="player-count">0</span>)</h3>
+        <div id="players-list" class="players-list enhanced"></div>
+        <div class="player-actions">
+          <button id="toggle-ready" class="btn primary">🎯 Готовий до гри</button>
+          <button id="start-game" class="btn accent" style="display: none;">🚀 Почати гру</button>
+          
+          <!-- Bot Controls -->
+          <div class="bot-controls" style="margin-top: 10px;">
+            <h4 style="font-size: 0.9rem; margin-bottom: 8px; color: var(--muted);">🤖 Тестові боти</h4>
+            <div class="row row-eq" style="gap: 5px;">
+              <button id="add-easy-bots" class="btn outline" title="Додати легких ботів">Легкі</button>
+              <button id="add-medium-bots" class="btn outline" title="Додати середніх ботів">Середні</button>
+              <button id="add-hard-bots" class="btn outline" title="Додати важких ботів">Важкі</button>
+            </div>
+            <div class="row row-eq" style="gap: 5px; margin-top: 5px;">
+              <select id="bot-count" class="input" style="font-size: 0.8rem;">
+                <option value="1">1 бот</option>
+                <option value="2">2 боти</option>
+                <option value="3" selected>3 боти</option>
+                <option value="4">4 боти</option>
+                <option value="5">5 ботів</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Enhanced Reactions -->
+      <div class="card enhanced">
+        <h3>😊 Реакції та емоції</h3>
+        <div class="reactions-grid">
+          <button class="btn reaction-btn" data-emoji="🔥" title="Вогонь!">🔥</button>
+          <button class="btn reaction-btn" data-emoji="😂" title="Сміх">😂</button>
+          <button class="btn reaction-btn" data-emoji="😎" title="Крутий">😎</button>
+          <button class="btn reaction-btn" data-emoji="💎" title="Алмаз">💎</button>
+          <button class="btn reaction-btn" data-emoji="🤔" title="Думаю">🤔</button>
+          <button class="btn reaction-btn" data-emoji="😮" title="Вау!">😮</button>
+          <button class="btn reaction-btn" data-emoji="🎯" title="Ціль">🎯</button>
+          <button class="btn reaction-btn" data-emoji="⚡" title="Блискавка">⚡</button>
+        </div>
+      </div>
+
+      <!-- Hand History -->
+      <div class="card">
+        <h3>📝 Історія раундів</h3>
+        <div id="hand-history" class="hand-history">
+          <p class="no-history">Історія з'явиться після першого раунду</p>
+        </div>
+      </div>
+
+      <!-- Enhanced Avatar Accessories -->
+      <div class="card" id="avatar-accessories">
+        <h3>🎭 Аватар та аксесуари</h3>
+        <div class="avatar-preview" id="avatar-preview">
+          <div class="avatar-display">👤</div>
+        </div>
+        <div class="row" style="margin-bottom:8px">
+          <select id="accessory-type" class="input" style="flex:1">
+            <option value="hat">🎩 Капелюх</option>
+            <option value="glasses">🕶️ Окуляри</option>
+            <option value="bandana">🔥 Бандана</option>
+            <option value="crown">👑 Корона</option>
+            <option value="mask">🎭 Маска</option>
+          </select>
+          <select id="accessory-seat" class="input" style="width:110px">
+            <option value="0">Місце 1</option>
+            <option value="1">Місце 2</option>
+            <option value="2">Місце 3</option>
+            <option value="3">Місце 4</option>
+            <option value="4">Місце 5</option>
+            <option value="5">Місце 6</option>
+            <option value="6">Місце 7</option>
+            <option value="7">Місце 8</option>
+            <option value="8">Місце 9</option>
+            <option value="9">Місце 10</option>
+          </select>
+        </div>
+        <button id="add-accessory" class="btn outline btn-block">✨ Додати аксесуар</button>
+        <button id="customize-avatar" class="btn ghost btn-block">🎨 Налаштувати аватар</button>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Enhanced Audio System -->
+  <audio id="bgm" loop preload="auto"></audio>
+  <audio id="sfx-coin" preload="auto"></audio>
+  <audio id="sfx-card" preload="auto"></audio>
+  <audio id="sfx-win" preload="auto"></audio>
+  <audio id="sfx-lose" preload="auto"></audio>
+  <audio id="sfx-bet" preload="auto"></audio>
+  <audio id="sfx-fold" preload="auto"></audio>
+  <audio id="sfx-shuffle" preload="auto"></audio>
+  <audio id="sfx-notification" preload="auto"></audio>
+
+  <!-- Modal System -->
+  <div id="modal-overlay" class="modal-overlay" style="display: none;">
+    <div class="modal" id="achievements-modal">
+      <div class="modal-header">
+        <h2>🏆 Досягнення</h2>
+        <button class="close-btn" onclick="closeModal()">&times;</button>
+      </div>
+      <div class="modal-content" id="achievements-content"></div>
+    </div>
+
+    <div class="modal" id="settings-modal">
+      <div class="modal-header">
+        <h2>⚙️ Налаштування</h2>
+        <button class="close-btn" onclick="closeModal()">&times;</button>
+      </div>
+      <div class="modal-content">
+        <div class="setting-group">
+          <label>🔊 Звуки</label>
+          <input type="range" id="sound-volume" min="0" max="100" value="50" />
+        </div>
+        <div class="setting-group">
+          <label>🎵 Музика</label>
+          <input type="range" id="music-volume" min="0" max="100" value="30" />
+        </div>
+        <div class="setting-group">
+          <label>✨ Анімації</label>
+          <input type="checkbox" id="animations-enabled" checked />
+        </div>
+        <div class="setting-group">
+          <label>🌙 Тема</label>
+          <select id="theme-select">
+            <option value="dark">Темна</option>
+            <option value="light">Світла</option>
+            <option value="auto">Автоматично</option>
+          </select>
+        </div>
+        <div class="setting-group">
+          <label>🌐 Локальна мережа</label>
+          <div class="network-info">
+            <p>Щоб грати з друзями в локальній мережі:</p>
+            <ol>
+              <li>Переконайтеся, що всі пристрої підключені до однієї WiFi мережі</li>
+              <li>Поділіться IP-адресою (перевірте консоль сервера)</li>
+              <li>Інші гравці можуть підключитися за адресою: <code id="network-address">http://[IP]:3000</code></li>
+            </ol>
+            <button class="btn outline" onclick="copyNetworkAddress()">📋 Копіювати адресу</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal" id="tournament-modal">
+      <div class="modal-header">
+        <h2>🏆 Створити турнір</h2>
+        <button class="close-btn" onclick="closeModal()">&times;</button>
+      </div>
+      <div class="modal-content">
+        <div class="form-group">
+          <label>Назва турніру</label>
+          <input type="text" id="tournament-name" placeholder="Введіть назву..." />
+        </div>
+        <div class="form-group">
+          <label>Buy-in</label>
+          <input type="number" id="tournament-buyin" value="1000" />
+        </div>
+        <div class="form-group">
+          <label>Максимум гравців</label>
+          <select id="tournament-maxplayers">
+            <option value="8">8 гравців</option>
+            <option value="16">16 гравців</option>
+            <option value="32">32 гравці</option>
+            <option value="64">64 гравці</option>
+          </select>
+        </div>
+        <button class="btn primary btn-block" onclick="createTournament()">Створити турнір</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Enhanced Toast System -->
+  <div id="toasts" class="toasts enhanced"></div>
+
+  <!-- Loading Screen -->
+  <div id="loading-screen" class="loading-screen" style="display: none;">
+    <div class="loading-content">
+      <div class="loading-spinner"></div>
+      <div class="loading-text">Завантаження...</div>
+    </div>
+  </div>
+
+  <!-- Smart Hint System -->
+  <div id="smart-hint-container" class="smart-hint-container" style="display: none;">
+    <div class="smart-hint-arrow"></div>
+    <div class="smart-hint-content">
+      <div class="hint-icon">💡</div>
+      <div class="hint-text" id="smart-hint-text"></div>
+      <button class="hint-dismiss" onclick="window.hintSystem?.dismiss()">×</button>
+    </div>
+  </div>
+
+  <!-- Tutorial Overlay -->
+  <div id="tutorial-overlay" class="tutorial-overlay" style="display: none;">
+    <div class="tutorial-content">
+      <div class="tutorial-header">
+        <h3 id="tutorial-title">Навчання Покеру</h3>
+        <button class="tutorial-close" onclick="window.tutorialManager?.skip()">×</button>
+      </div>
+      <div class="tutorial-body">
+        <p id="tutorial-text">Ласкаво просимо до покеру!</p>
+      </div>
+      <div class="tutorial-controls">
+        <button id="tutorial-prev" class="tutorial-btn" onclick="window.tutorialManager?.previous()">← Назад</button>
+        <span id="tutorial-progress">1 / 8</span>
+        <button id="tutorial-next" class="tutorial-btn" onclick="window.tutorialManager?.next()">Далі →</button>
+      </div>
+    </div>
+    <div class="tutorial-arrow" id="tutorial-arrow"></div>
+  </div>
+
+  <!-- Tutorial Start Button -->
+  <button id="tutorial-start-btn" class="tutorial-start-btn" onclick="window.tutorialManager?.start()" style="display: block;">
+    <span class="tutorial-icon">🎓</span>
+    <span class="tutorial-label">Навчання</span>
+  </button>
+
+</body>
+</html>
+
+

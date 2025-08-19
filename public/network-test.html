@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🌐 Network Test - Poker Irys</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #0f172a, #1e293b);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .test-container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            max-width: 500px;
+        }
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #16e0c2, #14b8a6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .status {
+            font-size: 1.2rem;
+            margin: 20px 0;
+            padding: 15px;
+            border-radius: 10px;
+        }
+        .success {
+            background: rgba(34, 197, 94, 0.2);
+            border: 1px solid #22c55e;
+        }
+        .error {
+            background: rgba(239, 68, 68, 0.2);
+            border: 1px solid #ef4444;
+        }
+        .loading {
+            background: rgba(59, 130, 246, 0.2);
+            border: 1px solid #3b82f6;
+        }
+        .btn {
+            background: linear-gradient(135deg, #16e0c2, #14b8a6);
+            border: none;
+            color: white;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            margin: 10px;
+            transition: transform 0.2s ease;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+        .info {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+        .spinner {
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top: 3px solid #16e0c2;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            margin-right: 10px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1>🌐 Network Test</h1>
+        <p>Перевірка підключення до сервера Poker Irys</p>
+        
+        <div id="status" class="status loading">
+            <div class="spinner"></div>
+            Тестування підключення...
+        </div>
+        
+        <div id="serverInfo" class="info" style="display: none;">
+            <h3>📋 Інформація про сервер:</h3>
+            <p id="serverDetails"></p>
+        </div>
+        
+        <button class="btn" onclick="testConnection()">🔄 Перевірити знову</button>
+        <button class="btn" onclick="goToGame()">🎮 Перейти до гри</button>
+        
+        <div class="info">
+            <h3>💡 Якщо підключення не працює:</h3>
+            <ul style="text-align: left;">
+                <li>Переконайтеся, що обидва пристрої в одній Wi-Fi мережі</li>
+                <li>Перевірте брандмауер Windows (запустіть setup-firewall.bat як адміністратор)</li>
+                <li>Спробуйте відключити антивірус тимчасово</li>
+                <li>Перевірте IP-адресу сервера</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        async function testConnection() {
+            const statusEl = document.getElementById('status');
+            const serverInfoEl = document.getElementById('serverInfo');
+            const serverDetailsEl = document.getElementById('serverDetails');
+            
+            statusEl.className = 'status loading';
+            statusEl.innerHTML = '<div class="spinner"></div>Тестування підключення...';
+            serverInfoEl.style.display = 'none';
+            
+            try {
+                const response = await fetch('/api/network-test');
+                const data = await response.json();
+                
+                if (data.success) {
+                    statusEl.className = 'status success';
+                    statusEl.innerHTML = '✅ Підключення успішне!';
+                    
+                    serverDetailsEl.innerHTML = `
+                        <strong>Сервер:</strong> ${data.server}<br>
+                        <strong>IP-адреса:</strong> ${data.localIP}<br>
+                        <strong>Порт:</strong> ${data.port}<br>
+                        <strong>Час:</strong> ${new Date(data.timestamp).toLocaleString()}
+                    `;
+                    serverInfoEl.style.display = 'block';
+                } else {
+                    throw new Error('Server response indicates failure');
+                }
+            } catch (error) {
+                statusEl.className = 'status error';
+                statusEl.innerHTML = `❌ Помилка підключення: ${error.message}`;
+                serverInfoEl.style.display = 'none';
+            }
+        }
+        
+        function goToGame() {
+            window.location.href = '/';
+        }
+        
+        // Auto-test on load
+        window.addEventListener('load', testConnection);
+    </script>
+</body>
+</html>
